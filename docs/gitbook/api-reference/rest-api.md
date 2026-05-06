@@ -119,6 +119,12 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:21420/api/adapters
 
 Lists all sessions (active, finished, cancelled, error).
 
+Optional status filters:
+
+- `?status=active` — return one status
+- `?status=active&status=initializing` — repeat `status` for multiple statuses
+- `?statuses=active,initializing` — comma-separated multi-status filter
+
 **Response**
 ```json
 {
@@ -142,7 +148,7 @@ Lists all sessions (active, finished, cancelled, error).
 Session `status` values: `initializing`, `active`, `finished`, `cancelled`, `error`.
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" http://localhost:21420/api/sessions
+curl -H "Authorization: Bearer $TOKEN" http://localhost:21420/api/sessions?statuses=active,initializing
 ```
 
 ---

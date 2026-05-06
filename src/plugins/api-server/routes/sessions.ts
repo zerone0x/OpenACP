@@ -14,6 +14,7 @@ import {
   UpdateSessionBodySchema,
   SetConfigOptionBodySchema,
   SetClientOverridesBodySchema,
+  ListSessionsQuerySchema,
 } from '../schemas/sessions.js';
 
 
@@ -35,8 +36,13 @@ export async function sessionRoutes(
   deps: RouteDeps,
 ): Promise<void> {
   // GET /sessions — list all sessions (live + historical)
-  app.get('/', { preHandler: requireScopes('sessions:read') }, async () => {
-    const summaries = deps.core.sessionManager.listAllSessions();
+  app.get<{ Querystring: Record<string, unknown> }>('/', { preHandler: requireScopes('sessions:read') }, async (request) => {
+    const query = ListSessionsQuerySchema.parse(request.query ?? {});
+    let summaries = deps.core.sessionManager.listAllSessions();
+    if (query.statuses.length > 0) {
+      const allowedStatuses = new Set(query.statuses);
+      summaries = summaries.filter((s) => allowedStatuses.has(s.status));
+    }
     return {
       sessions: summaries.map((s) => ({
         id: s.id,

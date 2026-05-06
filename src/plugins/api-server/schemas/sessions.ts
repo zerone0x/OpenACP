@@ -2,11 +2,35 @@ import { z } from 'zod';
 
 // Zod schemas for session API requests. Security-relevant size limits are documented inline.
 
+const SessionStatusSchema = z.enum(['initializing', 'active', 'finished', 'cancelled', 'error']);
+
+const StatusListSchema = z.preprocess((value) => {
+  const raw = Array.isArray(value) ? value : value === undefined ? [] : [value];
+  return raw.flatMap((entry) =>
+    String(entry)
+      .split(',')
+      .map((status) => status.trim())
+      .filter(Boolean),
+  );
+}, z.array(SessionStatusSchema));
+
 export const ListSessionsQuerySchema = z.object({
-  status: z.enum(['initializing', 'active', 'finished', 'cancelled', 'error']).optional(),
+  status: z.union([SessionStatusSchema, z.array(SessionStatusSchema)]).optional(),
+  statuses: StatusListSchema.default([]),
   agentName: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
+}).transform((query) => {
+  const statusValues = query.status === undefined
+    ? []
+    : Array.isArray(query.status)
+      ? query.status
+      : [query.status];
+
+  return {
+    ...query,
+    statuses: [...new Set([...statusValues, ...query.statuses])],
+  };
 });
 
 // Workspace names may be relative (resolved under baseDir) or absolute paths.

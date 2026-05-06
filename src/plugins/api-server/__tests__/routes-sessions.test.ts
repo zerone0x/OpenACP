@@ -173,6 +173,40 @@ describe('session routes', () => {
       expect(body.sessions[0].isLive).toBe(false);
       expect(body.sessions[0].lastActiveAt).toBe('2026-01-02T00:00:00Z');
     });
+
+    it('filters sessions by repeated status query values', async () => {
+      (deps.core.sessionManager.listAllSessions as any).mockReturnValue([
+        { id: 'active-sess', agent: 'claude', status: 'active', isLive: true },
+        { id: 'init-sess', agent: 'codex', status: 'initializing', isLive: true },
+        { id: 'done-sess', agent: 'claude', status: 'finished', isLive: false },
+      ]);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/v1/sessions?status=active&status=initializing',
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.sessions.map((s: { id: string }) => s.id)).toEqual(['active-sess', 'init-sess']);
+    });
+
+    it('filters sessions by comma-separated statuses query', async () => {
+      (deps.core.sessionManager.listAllSessions as any).mockReturnValue([
+        { id: 'active-sess', agent: 'claude', status: 'active', isLive: true },
+        { id: 'error-sess', agent: 'codex', status: 'error', isLive: false },
+        { id: 'done-sess', agent: 'claude', status: 'finished', isLive: false },
+      ]);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/v1/sessions?statuses=active,error',
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.sessions.map((s: { id: string }) => s.id)).toEqual(['active-sess', 'error-sess']);
+    });
   });
 
   describe('GET /api/v1/sessions/:sessionId', () => {
